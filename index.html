@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آزمون تعاملی درس ۹ مطالعات اجتماعی نهم</title>
+<link rel="stylesheet" href="https://pyscript.net/releases/2025.11.1/core.css">
+<script type="module" src="https://pyscript.net/releases/2025.11.1/core.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap');
+*{box-sizing:border-box} body{margin:0;background:linear-gradient(135deg,#101a38,#182d55);font-family:Vazirmatn,Tahoma,sans-serif;color:#17233d;min-height:100vh;padding:20px}
+.wrap{max-width:760px;margin:25px auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 20px 60px #0005}
+header{padding:28px;background:linear-gradient(120deg,#087f8c,#2255a4);color:white;text-align:center}
+header h1{font-size:24px;margin:0 0 8px} header p{margin:0;opacity:.9}
+main{padding:24px} .muted{color:#66738b;line-height:1.9} label{display:block;margin:18px 0 8px;font-weight:700}
+input{width:100%;padding:14px;border:1px solid #ccd5e4;border-radius:12px;font:inherit}
+button{font-family:inherit;cursor:pointer;border:0}
+.primary{background:#087f8c;color:#fff;padding:14px 22px;border-radius:12px;font-weight:700;width:100%;margin-top:18px;font-size:16px}
+.progressbox{background:#e9eef6;height:9px;border-radius:10px;margin:12px 0 22px;overflow:hidden} #bar{height:100%;background:#0a9c91;width:2%;transition:.2s}
+#progress{color:#63718a;font-size:14px} #question{font-size:20px;line-height:1.9;margin:18px 0;font-weight:800}
+.option{display:block;width:100%;text-align:right;background:#f3f6fb;border:2px solid #e4eaf3;border-radius:13px;padding:13px 15px;margin:10px 0;font-size:15px;line-height:1.8;color:#1b2944}
+.option.selected{border-color:#078b91;background:#e5f7f5}
+.nav{display:flex;gap:10px;margin-top:18px} .nav button{flex:1;padding:13px;border-radius:12px;background:#e9eef6;color:#1d3154;font-weight:700} .nav #next{background:#087f8c;color:#fff}
+#feedback{color:#b45309;min-height:26px;margin-top:8px}
+.resultbox{text-align:center;background:#f0faf8;border-radius:18px;padding:22px} #score{font-size:40px;font-weight:800;color:#087f8c} #percent{font-size:23px;font-weight:700}
+.review{border-bottom:1px solid #e6ebf2;padding:12px 4px;text-align:right} .review p{margin:6px 0} .review small{color:#087f8c}
+.foot{text-align:center;color:#9aa6b9;font-size:12px;padding:0 20px 20px}
+@media(max-width:520px){body{padding:8px}.wrap{margin:8px auto;border-radius:18px}main{padding:18px}header h1{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>آزمون تعاملی درس نهم</h1><p>مطالعات اجتماعی پایه نهم | ایرانی متحد و یکپارچه</p></header>
+<main>
+<section id="intro">
+<p class="muted">این آزمون شامل ۵۰ پرسش چهارگزینه‌ای از محتوای فایل درس نهم است. سؤال‌ها به‌صورت تصادفی نمایش داده می‌شوند و در پایان، نمره و پاسخ‌های صحیح را مشاهده می‌کنید.</p>
+<label for="student">نام و نام خانوادگی دانش‌آموز</label>
+<input id="student" placeholder="نام خود را وارد کنید">
+<button class="primary" id="start">شروع آزمون</button>
+<p class="muted">زمان پیشنهادی: ۳۰ دقیقه | هر سؤال: ۱ نمره</p>
+</section>
+<section id="quiz" style="display:none">
+<div id="progress"></div><div class="progressbox"><div id="bar"></div></div>
+<div id="question"></div><div id="options"></div><div id="feedback"></div>
+<div class="nav"><button id="back">سؤال قبلی</button><button id="next">سؤال بعدی</button></div>
+</section>
+<section id="result" style="display:none">
+<div class="resultbox"><h2>کارنامه آزمون</h2><p id="student_result"></p><div id="score"></div><div id="percent"></div><p id="result_msg"></p></div>
+<button class="primary" id="download">دریافت فایل نتیجه برای ارسال به دبیر</button>
+<button class="primary" id="restart" style="background:#344563">شرکت مجدد در آزمون</button>
+<h3>بررسی پاسخ‌ها</h3><div id="review"></div>
+</section>
+</main>
+<div class="foot">تهیه‌شده برای تمرین و ارزشیابی درس ۹ مطالعات اجتماعی نهم</div>
+</div>
+<script type="py">
+
+from pyscript import document
+from pyodide.ffi import create_proxy
+import json, random, csv, io
+from js import Blob, URL, document as jsdoc
+
+QUESTIONS = [('اوضاع سیاسی ایران هنگام تأسیس حکومت صفوی چگونه بود؟', ['دارای حکومتی واحد و نیرومند بود', 'دچار تفرقه و تجزیه و درگیری حاکمان محلی بود', 'زیر فرمان عثمانی بود', 'کاملاً مستقل از اختلافات داخلی بود'], 1, 1), ('کدام حکومت\u200cها هم\u200cزمان با صفویان در پی گسترش قلمرو خود بودند؟', ['عثمانی\u200cها و ازبک\u200cها', 'روسیه و فرانسه', 'مغولان و گورکانیان هند', 'پرتغال و اسپانیا'], 0, 1), ('شیخ صفی\u200cالدین اردبیلی از نظر مذهبی چه مذهبی داشت؟', ['اهل سنت', 'زرتشتی', 'شیعه', 'مسیحی'], 2, 1), ('پس از مرگ شیخ صفی، اداره خانقاه او به چه کسانی رسید؟', ['شاگردانش', 'فرزندانش', 'قزلباش\u200cها', 'حاکمان تبریز'], 1, 1), ('فعالیت چه کسانی سبب گرایش ایل\u200cهای مختلف ترک به تشیع شد؟', ['فرزندان شیخ صفی\u200cالدین', 'فرماندهان عثمانی', 'بازرگانان پرتغالی', 'حاکمان ازبک'], 0, 1), ('مهم\u200cترین طرفداران خاندان شیخ صفی چه کسانی بودند؟', ['ایل\u200cهای ترک معروف به قزلباش', 'سپاهیان عثمانی', 'بازرگانان اروپایی', 'حاکمان محلی گیلان'], 0, 1), ('شاه اسماعیل صفوی از نوادگان چه کسی بود؟', ['شاه تهماسب', 'شیخ صفی\u200cالدین اردبیلی', 'شاه عباس', 'محمود افغان'], 1, 1), ('شاه اسماعیل با کمک چه نیروهایی حکومت خود را گسترش داد؟', ['سپاه عثمانی', 'نیروهای قزلباش', 'سپاه پرتغال', 'نیروهای افغان'], 1, 1), ('شاه اسماعیل پس از تسلط بر کدام شهر خود را شاه ایران خواند؟', ['قزوین', 'اصفهان', 'تبریز', 'اردبیل'], 2, 1), ('کدام اقدام مذهبی شاه اسماعیل پس از تاج\u200cگذاری انجام شد؟', ['رسمی کردن مذهب شیعه', 'رسمی کردن مسیحیت', 'ممنوع کردن همه مذاهب', 'رسمی کردن آیین زرتشت'], 0, 1), ('کدام گزینه درباره قلمرو شاه اسماعیل درست است؟', ['قلمرو او به حدود دوره ساسانیان رسید', 'فقط بر تبریز حکومت کرد', 'هرگز خراسان را نگرفت', 'قلمرو ایران را به عثمانی واگذار کرد'], 0, 1), ('مهم\u200cترین دشمنان صفویان در شرق و غرب چه کسانی بودند؟', ['ازبک\u200cها و عثمانی\u200cها', 'پرتغالی\u200cها و اسپانیایی\u200cها', 'روسیه و فرانسه', 'افغان\u200cها و مغولان'], 0, 1), ('سلطان عثمانی در زمان شاه اسماعیل چرا به ایران حمله کرد؟', ['از شکل\u200cگیری حکومت قدرتمند و شیعه صفوی ناخشنود بود', 'برای کمک به شاه اسماعیل آمد', 'برای تجارت ابریشم حمله کرد', 'به دعوت قزلباش\u200cها وارد ایران شد'], 0, 1), ('جنگ چالدران میان سپاهیان کدام دو کشور رخ داد؟', ['ایران و عثمانی', 'ایران و پرتغال', 'ایران و ازبکستان', 'ایران و انگلستان'], 0, 1), ('علت اصلی شکست سپاه ایران در جنگ چالدران چه بود؟', ['کمبود آذوقه', 'برتری سلاح\u200cهای آتشین عثمانی', 'نبود فرمانده', 'همکاری قزلباش\u200cها با ازبک\u200cها'], 1, 2), ('پس از جنگ چالدران کدام شهر به اشغال عثمانی\u200cها درآمد؟', ['اصفهان', 'قزوین', 'تبریز', 'شیراز'], 2, 2), ('پس از شاه اسماعیل چه کسی به حکومت رسید؟', ['شاه عباس اول', 'شاه تهماسب', 'شاه سلطان حسین', 'محمود افغان'], 1, 2), ('شاه تهماسب برای تثبیت حکومت صفوی چه کرد؟', ['سامان دادن امور داخلی و دفع حملات ازبک و عثمانی', 'واگذاری تبریز به پرتغال', 'انحلال سپاه ایران', 'انتقال پایتخت به اصفهان'], 0, 2), ('شاه تهماسب چرا پایتخت را از تبریز به قزوین منتقل کرد؟', ['تبریز در معرض هجوم عثمانی بود', 'قزوین بندر مهمی بود', 'اصفهان به تصرف پرتغال درآمده بود', 'تبریز از ایران جدا شده بود'], 0, 2), ('در دوره کدام شاه صفوی برخی فقهای بزرگ شیعه در اداره کشور جایگاه علمی و جدی یافتند؟', ['شاه اسماعیل', 'شاه تهماسب', 'شاه عباس اول', 'شاه سلطان حسین'], 1, 2), ('اوج قدرت حکومت صفوی در زمان کدام پادشاه بود؟', ['شاه عباس اول', 'شاه تهماسب', 'شاه سلطان حسین', 'شاه اسماعیل دوم'], 0, 2), ('کدام اقدام از کارهای شاه عباس اول بود؟', ['انتقال پایتخت از قزوین به اصفهان', 'انتقال پایتخت از اصفهان به تبریز', 'رسمی کردن مذهب عثمانی', 'واگذاری خراسان به ازبک\u200cها'], 0, 2), ('کدام پادشاه پایتخت را از تبریز به قزوین انتقال داد؟', ['شاه عباس اول', 'شاه تهماسب', 'شاه اسماعیل', 'شاه سلطان حسین'], 1, 2), ('کدام پادشاه پایتخت را از قزوین به اصفهان انتقال داد؟', ['شاه تهماسب', 'شاه اسماعیل', 'شاه عباس اول', 'شاه سلطان حسین'], 2, 2), ('چرا شاهزادگان صفوی پس از شاه عباس برای اداره کشور آمادگی کافی نداشتند؟', ['زیرا از حکومت بر ولایت\u200cها و آموختن کشورداری بازمانده بودند', 'زیرا همگی در جنگ چالدران کشته شدند', 'زیرا به اروپا تبعید شدند', 'زیرا هیچ آموزشی در ایران وجود نداشت'], 0, 2), ('پس از شاه عباس اول چرا هرج\u200cومرج در کشور افزایش یافت؟', ['ضعف شاهان و اختلاف مقام\u200cهای کشوری و لشکری', 'افزایش قدرت دولت مرکزی', 'اتحاد همه فرماندهان', 'افزایش تجارت خارجی'], 0, 2), ('اولین، قدرتمندترین و آخرین پادشاه صفوی به\u200cترتیب چه کسانی بودند؟', ['شاه عباس، شاه اسماعیل، شاه تهماسب', 'شاه اسماعیل، شاه عباس اول، شاه سلطان حسین', 'شاه تهماسب، شاه سلطان حسین، شاه عباس', 'شاه اسماعیل، شاه تهماسب، شاه عباس'], 1, 2), ('محمود افغان در کدام شهر شورش خود را آغاز کرد؟', ['اصفهان', 'قندهار', 'تبریز', 'قزوین'], 1, 2), ('چرا شاه سلطان حسین تسلیم محمود افغان شد؟', ['به دلیل ضعف حکومت و ناتوانی در مقابله با مهاجمان پس از محاصره', 'به دلیل پیمان دوستی با عثمانی', 'برای انتقال پایتخت به قندهار', 'به درخواست شاه عباس'], 0, 2), ('در رأس قدرت حکومت صفوی چه کسی قرار داشت؟', ['وزیر بزرگ', 'شاه', 'فرمانده سپاه', 'قاضی\u200cالقضات'], 1, 2), ('شاهان صفوی چگونه حکومت می\u200cکردند؟', ['با اختیارات محدود و مشورت همگانی', 'با اختیارات زیاد و شیوه استبدادی', 'زیر نظر مجلس منتخب مردم', 'بدون دخالت در امور کشور'], 1, 3), ('بعد از شاه در ساختار حکومت صفوی چه کسی قرار داشت؟', ['وزیر بزرگ', 'قزلباش\u200cها', 'صوفیان', 'فرماندهان محلی'], 0, 3), ('اعتمادالدوله در دوره صفوی لقب چه مقامی بود؟', ['فرمانده کل سپاه', 'وزیر بزرگ', 'حاکم تبریز', 'رئیس قزلباش\u200cها'], 1, 3), ('وظیفه اصلی وزیر بزرگ در دوره صفوی چه بود؟', ['اداره امور اداری و مالی کشور', 'فرماندهی همه جنگ\u200cها', 'انتخاب شاه', 'اداره تجارت خلیج فارس'], 0, 3), ('فرماندهان نظامی صفوی علاوه بر فرماندهی سپاه معمولاً چه مسئولیتی داشتند؟', ['حاکمیت ولایت\u200cهای مهم', 'اداره خانقاه اردبیل', 'عقد قراردادهای مذهبی', 'ریاست شرکت\u200cهای اروپایی'], 0, 3), ('تا زمان شاه عباس اول، چه کسانی حاکم ولایت\u200cهای مختلف ایران بودند؟', ['سران ایل قزلباش', 'بازرگانان پرتغالی', 'فقهای شیعه', 'نمایندگان انگلستان'], 0, 3), ('شاه عباس برای تقویت حکومت مرکزی چه اقدامی انجام داد؟', ['سپردن حکومت ولایت\u200cها به افراد غیرقزلباش و تشکیل سپاه جدید', 'افزایش اختیارات مستقل سران قزلباش', 'واگذاری اداره کشور به عثمانی', 'انحلال سپاه جدید'], 0, 3), ('شاه عباس چرا سران قزلباش را از حکومت ولایت\u200cها برکنار کرد؟', ['برای جلوگیری از نافرمانی و تقویت حکومت مرکزی', 'برای افزایش قدرت عثمانی', 'برای کاهش امنیت کشور', 'برای انتقال پایتخت به تبریز'], 0, 3), ('هم\u200cزمان با آغاز قرون جدید در اروپا، در ایران کدام سلسله به قدرت رسید؟', ['افشاریه', 'صفویه', 'قاجاریه', 'زندیه'], 1, 3), ('در تاریخ اروپا قرون جدید به چه دوره\u200cای گفته می\u200cشود؟', ['قرن\u200cهای دهم تا سیزدهم میلادی', 'قرن\u200cهای شانزدهم تا نوزدهم میلادی', 'قرن\u200cهای پنجم تا هشتم میلادی', 'قرن بیستم تا بیست\u200cویکم'], 1, 3), ('اروپاییان چگونه بخش\u200cهای وسیعی از آمریکا، آفریقا و آسیا را مستعمره کردند؟', ['با سفر کشتی\u200cهای بزرگ مجهز به توپ\u200cهای جنگی', 'با ساخت راه\u200cآهن در همه قاره\u200cها', 'با اتحاد با همه حکومت\u200cهای محلی', 'با مهاجرت بدون ابزار نظامی'], 0, 3), ('کدام کشورها از پیشگامان استعمار در اروپا بودند؟', ['پرتغال، اسپانیا، انگلستان و فرانسه', 'آلمان، روسیه، سوئد و نروژ', 'ایتالیا، یونان، لهستان و دانمارک', 'هلند، بلژیک، اتریش و سوئیس'], 0, 3), ('پرتغالی\u200cها در آستانه تأسیس صفویه کدام نواحی ایران را تصرف کردند؟', ['سواحل و جزایر جنوبی ایران', 'شمال خراسان', 'آذربایجان غربی', 'مرکز فلات ایران'], 0, 3), ('چرا شاه اسماعیل نتوانست پرتغالی\u200cها را از ایران بیرون کند؟', ['کشتی جنگی در اختیار نداشت', 'با پرتغالی\u200cها متحد بود', 'سپاه زمینی نداشت', 'پایتخت در جزیره هرمز بود'], 0, 3), ('شاه عباس با کمک کدام کشور توانست پرتغالی\u200cها را از سواحل و جزایر ایران بیرون کند؟', ['فرانسه', 'انگلستان', 'روسیه', 'آلمان'], 1, 3), ('روز ملی خلیج فارس چه روزی است؟', ['دهم اردیبهشت', 'بیست\u200cودوم بهمن', 'سیزده آبان', 'چهاردهم خرداد'], 0, 4), ('شاه عباس برای بیرون راندن پرتغالی\u200cها از رقابت کدام دولت استفاده کرد؟', ['فرانسه', 'انگلستان', 'روسیه', 'آلمان'], 1, 4), ('در دوره صفویه چرا تولید و تجارت در کشور افزایش یافت؟', ['به علت افزایش اقتدار و امنیت کشور', 'به علت کاهش امنیت راه\u200cها', 'به علت تعطیلی بازارها', 'به علت قطع ارتباط با همسایگان'], 0, 4), ('چرا اروپاییان در دوره صفویه نمایندگانی برای عقد قرارداد به ایران می\u200cفرستادند؟', ['برای گسترش روابط و قراردادهای بازرگانی', 'برای انتخاب پادشاه ایران', 'برای اداره ولایت\u200cها', 'برای انتقال پایتخت ایران'], 0, 4), ('پس از تأسیس صفویه، کدام تغییر مذهبی مهم در ایران رخ داد؟', ['مذهب شیعه دوازده\u200cامامی رسمی شد', 'مسیحیت دین رسمی شد', 'همه مذاهب ممنوع شدند', 'آیین زرتشت دین رسمی شد'], 0, 5)]
+
+student_name = ""
+order = list(range(len(QUESTIONS)))
+current = 0
+answers = {}
+finished = False
+
+def el(i):
+    return document.getElementById(i)
+
+def start_quiz(event=None):
+    global student_name, order, current, answers, finished
+    student_name = el("student").value.strip()
+    if not student_name:
+        el("notice").innerText = "لطفاً نام و نام خانوادگی را وارد کنید."
+        return
+    order = list(range(len(QUESTIONS)))
+    random.shuffle(order)
+    current, answers, finished = 0, {}, False
+    el("intro").style.display = "none"
+    el("quiz").style.display = "block"
+    render()
+
+def render():
+    q = QUESTIONS[order[current]]
+    el("progress").innerText = f"سؤال {current+1} از 50 | بخش صفحه {q[3]} فایل"
+    el("bar").style.width = f"{(current+1)*2}%"
+    el("question").innerText = q[0]
+    opts = ""
+    for i, option in enumerate(q[1]):
+        checked = "checked" if answers.get(current) == i else ""
+        opts += f'<button class="option { "selected" if checked else "" }" id="opt{i}" py-click="choose({i})">{["الف","ب","ج","د"][i]}. {option}</button>'
+    el("options").innerHTML = opts
+    for i in range(4):
+        el(f"opt{i}").addEventListener("click", create_proxy(lambda e, idx=i: choose(idx)))
+    el("back").disabled = current == 0
+    el("next").innerText = "پایان و مشاهده نتیجه" if current == 49 else "سؤال بعدی"
+    el("feedback").innerText = ""
+
+def choose(i):
+    answers[current] = i
+    render_options()
+
+def render_options():
+    for i in range(4):
+        b = el(f"opt{i}")
+        if b:
+            b.className = "option selected" if answers.get(current) == i else "option"
+
+def move(delta):
+    global current
+    if delta < 0:
+        current = max(0, current-1)
+    else:
+        if current not in answers:
+            el("feedback").innerText = "برای ادامه، یک گزینه انتخاب کنید."
+            return
+        if current == 49:
+            finish()
+            return
+        current = min(49, current+1)
+    render()
+
+def finish():
+    global finished
+    if len(answers) != 50:
+        el("feedback").innerText = "هنوز به همه سؤال‌ها پاسخ نداده‌اید."
+        return
+    finished = True
+    correct = 0
+    details = []
+    for shown, qi in enumerate(order):
+        q = QUESTIONS[qi]
+        chosen = answers[shown]
+        ok = chosen == q[2]
+        correct += int(ok)
+        details.append({"شماره":shown+1,"سوال":q[0],"پاسخ_دانش_آموز":q[1][chosen],
+                        "پاسخ_صحیح":q[1][q[2]],"درست":ok,"صفحه_فایل":q[3]})
+    pct = round(correct/50*100)
+    el("quiz").style.display = "none"
+    el("result").style.display = "block"
+    el("score").innerText = f"{correct} از 50"
+    el("percent").innerText = f"{pct}٪"
+    el("student_result").innerText = student_name
+    el("result_msg").innerText = "آفرین! نتیجه بسیار خوبی است." if pct >= 80 else ("خوب است؛ با مرور نکات می‌توانی بهتر شوی." if pct >= 60 else "پیشنهاد می‌شود درس را دوباره مرور کنی.")
+    global result_data
+    result_data = {"نام":student_name,"نمره":correct,"درصد":pct,"جزئیات":details}
+    review = ""
+    for d in details:
+        status = "✓" if d["درست"] else "✗"
+        review += f'<div class="review"><b>{status} سؤال {d["شماره"]}</b><p>{d["سوال"]}</p><small>پاسخ صحیح: {d["پاسخ_صحیح"]}</small></div>'
+    el("review").innerHTML = review
+
+def download_result(event=None):
+    data = json.dumps(result_data, ensure_ascii=False, indent=2)
+    blob = Blob.new([data], {"type":"application/json;charset=utf-8"})
+    url = URL.createObjectURL(blob)
+    a = jsdoc.createElement("a")
+    a.href = url
+    a.download = "natije_azmoon_dars9.json"
+    a.click()
+    URL.revokeObjectURL(url)
+
+def restart(event=None):
+    el("result").style.display = "none"
+    el("intro").style.display = "block"
+    el("student").value = student_name
+
+el("start").addEventListener("click", create_proxy(start_quiz))
+el("back").addEventListener("click", create_proxy(lambda e: move(-1)))
+el("next").addEventListener("click", create_proxy(lambda e: move(1)))
+el("download").addEventListener("click", create_proxy(download_result))
+el("restart").addEventListener("click", create_proxy(restart))
+
+</script>
+</body></html>
